@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0d1117" />
+  <meta name="description" content="Dasturchilar uchun fokus taymeri, vazifalar va samaradorlik tahlillari." />
+  <title>Pomodoro Dev Timer v3.0</title>
+  <link rel="icon" id="appFavicon" href="icon.svg" type="image/svg+xml" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body data-theme="github-dark">
+  <main class="terminal-card">
+    <header class="terminal-header">
+      <div class="brand">
+        <div class="dots" aria-hidden="true">
+          <span class="dot red"></span>
+          <span class="dot yellow"></span>
+          <span class="dot green"></span>
+        </div>
+        <span class="title">~/dev/pomodoro-v3</span>
+      </div>
+      <div class="header-actions">
+        <label class="sr-only" for="themeSelect">Rang mavzusi</label>
+        <select id="themeSelect" class="theme-select" aria-label="Rang mavzusi">
+          <option value="github-dark">GitHub Dark</option>
+          <option value="dracula">Dracula</option>
+          <option value="matrix">Matrix</option>
+          <option value="monokai">Monokai</option>
+        </select>
+        <button id="paletteToggle" class="icon-btn" type="button" title="Buyruqlar palitrasi (Ctrl+K)" aria-label="Buyruqlar palitrasini ochish">⌘K</button>
+        <button id="zenToggle" class="icon-btn" type="button" title="Zen Mode (F)" aria-label="Zen Mode'ni yoqish">⛶</button>
+        <button id="noiseToggle" class="icon-btn" type="button" title="Fon shovqini (Brown Noise)" aria-label="Fon shovqinini yoqish" aria-pressed="false">🌊</button>
+        <button id="soundToggle" class="icon-btn" type="button" title="Ovozli signal" aria-label="Ovozli signalni yoqish" aria-pressed="true">🔊</button>
+        <button id="settingsToggle" class="icon-btn" type="button" title="Vaqt sozlamalari" aria-label="Vaqt sozlamalarini ochish">⚙️</button>
+      </div>
+    </header>
+
+    <section id="settingsPanel" class="settings-panel" aria-label="Taymer sozlamalari" hidden>
+      <div class="settings-grid">
+        <label>Focus (daq)
+          <input type="number" id="focusInput" min="1" max="120" value="25" />
+        </label>
+        <label>Short (daq)
+          <input type="number" id="shortInput" min="1" max="60" value="5" />
+        </label>
+        <label>Long (daq)
+          <input type="number" id="longInput" min="1" max="60" value="15" />
+        </label>
+      </div>
+      <button id="saveSettingsBtn" class="btn secondary small-btn" type="button">Sozlamalarni saqlash</button>
+    </section>
+
+    <nav class="modes" aria-label="Taymer rejimlari">
+      <button class="mode-btn active" type="button" data-mode="focus">Focus <span id="focusDuration">25m</span></button>
+      <button class="mode-btn" type="button" data-mode="short">Short Break <span id="shortDuration">5m</span></button>
+      <button class="mode-btn" type="button" data-mode="long">Long Break <span id="longDuration">15m</span></button>
+    </nav>
+
+    <section class="timer-display" aria-label="Pomodoro taymeri">
+      <div id="statusBadge" class="badge" aria-live="polite">READY TO CODE</div>
+      <h1 id="timeDisplay" aria-live="off">25:00</h1>
+      <div class="progress-bar" role="progressbar" aria-label="Sessiya jarayoni" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+        <div id="progressFill" class="progress-fill"></div>
+      </div>
+    </section>
+
+    <div class="controls">
+      <button id="startPauseBtn" class="btn primary" type="button">Start [Space]</button>
+      <button id="resetBtn" class="btn secondary" type="button">Reset [R]</button>
+    </div>
+
+    <section class="tasks-section" aria-labelledby="tasksHeading">
+      <div class="section-heading">
+        <h2 id="tasksHeading">Vazifalar</h2>
+        <span class="section-hint">Faol vazifani tanlang</span>
+      </div>
+      <form id="taskForm" class="task-form">
+        <label class="sr-only" for="taskInput">Yangi vazifa</label>
+        <input type="text" id="taskInput" maxlength="120" placeholder="Yangi vazifa (masalan: Auth API)..." required />
+        <button type="submit" class="btn secondary add-btn" aria-label="Vazifa qo‘shish">+</button>
+      </form>
+      <ul id="taskList" class="task-list" aria-live="polite"></ul>
+      <p id="emptyTasks" class="empty-state">Hali vazifalar yo‘q. Fokus uchun vazifa qo‘shing.</p>
+    </section>
+
+    <section class="stats-panel" aria-label="Umumiy statistika">
+      <div class="stat-item">
+        <span class="stat-label">Bugun</span>
+        <strong id="todaySessions" class="stat-value">0</strong>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">Fokus vaqti</span>
+        <strong id="todayMinutes" class="stat-value">0 daq</strong>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">Jami sessiya</span>
+        <strong id="totalSessions" class="stat-value">0</strong>
+      </div>
+      <div class="stat-item streak-item">
+        <span class="stat-label">Ketma-ket kunlar</span>
+        <strong id="streakCount" class="stat-value">🔥 0 kun</strong>
+      </div>
+    </section>
+
+    <section class="chart-section" aria-labelledby="weeklyHeading">
+      <div class="chart-header">
+        <h2 id="weeklyHeading">Oxirgi 7 kun</h2>
+        <span id="weeklyTotal" class="weekly-total">0 daq</span>
+      </div>
+      <div id="weeklyChart" class="weekly-chart" aria-label="Kunlik fokus daqiqalari"></div>
+    </section>
+
+    <section class="heatmap-section" aria-labelledby="heatmapHeading">
+      <div class="chart-header">
+        <h2 id="heatmapHeading">Fokus faolligi</h2>
+        <span id="heatmapRange" class="chart-caption">Oxirgi 16 hafta</span>
+      </div>
+      <div class="heatmap-scroll">
+        <div class="heatmap-layout">
+          <div class="heatmap-days" aria-hidden="true">
+            <span></span><span>Du</span><span></span><span>Ch</span><span></span><span>Ju</span><span></span>
+          </div>
+          <div id="heatmapGrid" class="heatmap-grid" role="img" aria-label="Oxirgi 16 haftadagi kunlik fokus faolligi"></div>
+        </div>
+      </div>
+      <div class="heatmap-legend" aria-label="Faollik darajasi">
+        <span>Kam</span><i class="level-0"></i><i class="level-1"></i><i class="level-2"></i><i class="level-3"></i><i class="level-4"></i><span>Ko‘p</span>
+      </div>
+    </section>
+
+    <section class="history-section" aria-labelledby="historyHeading">
+      <div class="history-header">
+        <h2 id="historyHeading">So‘nggi sessiyalar</h2>
+        <div class="history-actions">
+          <button id="exportDataBtn" class="link-btn" type="button">Export</button>
+          <button id="importDataBtn" class="link-btn" type="button">Import</button>
+          <button id="clearStatsBtn" class="link-btn" type="button">Statistikani tozalash</button>
+        </div>
+      </div>
+      <ul id="historyList" class="history-list"></ul>
+      <p id="emptyHistory" class="empty-state">Yakunlangan fokus sessiyalari bu yerda ko‘rinadi.</p>
+    </section>
+  </main>
+
+  <div id="paletteBackdrop" class="palette-backdrop" hidden>
+    <section class="command-palette" role="dialog" aria-modal="true" aria-labelledby="paletteTitle">
+      <div class="palette-search-wrap">
+        <span aria-hidden="true">⌕</span>
+        <label class="sr-only" for="paletteSearch">Buyruqlarni qidirish</label>
+        <input id="paletteSearch" type="text" placeholder="Buyruq qidirish..." autocomplete="off" />
+        <kbd>ESC</kbd>
+      </div>
+      <h2 id="paletteTitle" class="palette-title">Buyruqlar</h2>
+      <div id="paletteResults" class="palette-results" role="listbox" aria-label="Buyruqlar ro‘yxati"></div>
+      <p class="palette-hint">↑ ↓ tanlash <kbd>Enter</kbd> bajarish</p>
+    </section>
+  </div>
+
+  <input id="importFile" class="sr-only" type="file" accept="application/json,.json" />
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="app.js" defer></script>
+</body>
+</html>
